@@ -122,7 +122,21 @@ To practice application access control, I created a SAML 2.0 app integration nam
 
 This shows the design idea: the script only changes group membership, and application access follows from the groups.
 
-Limits of this lab: the app and its group assignment were created by hand in the Okta admin console, not by the script. The single sign-on URL and audience values are placeholders, because there is no real service provider behind the app, so an actual SAML sign-in was not tested.
+### Real SAML sign-in test
+
+To prove a SAML sign-in works end to end, I added Okta's catalog app `RSA SAML Test Service Provider` to the test org and tested it against RSA's public demo service provider. The steps were:
+
+1. Downloaded the identity provider metadata from the app's Sign On tab in Okta.
+2. Submitted that metadata to the demo service provider, which returned a unique sign-in link for my org.
+3. Opened the link, signed in to Okta with a second factor, and landed on the demo site's protected page.
+
+The demo page displayed the SAML assertion. It showed Okta as the issuer, the NameID, the first name, last name and email attributes, a validity window of about ten minutes, an audience restriction, and a SHA-256 signature. This confirmed the trust relationship between Okta (identity provider) and the service provider.
+
+Limits of this lab:
+
+- The apps and their assignments were created by hand in the Okta admin console, not by the script.
+- The sign-in test used a single admin account assigned to the RSA test app directly. It was not run for the users managed by the script, and `JML Lab SAML App` itself was not signed in to, because it does not point at a working service provider.
+- The test shows that the SAML trust and assertion work. It does not show anything about the group-driven assignment, which was verified separately in the Okta People list.
 
 ## Security
 
@@ -135,7 +149,7 @@ Limits of this lab: the app and its group assignment were created by hand in the
 
 - Authentication uses an Okta API token. API tokens expire after 30 days of non-use. A better practice for production is an OAuth 2.0 service app with scoped access.
 - New users are created as staged. The script does not set credentials or activate them.
-- Group membership is managed by the script. The SAML app and its group assignment were created manually, and creating or assigning apps from code is not implemented.
+- Group membership is managed by the script. The SAML apps and their group assignments were created manually, and creating or assigning apps from code is not implemented.
 - The suspend step runs only for users whose status is ACTIVE. It has not been exercised against an active user in testing.
 - User lookups read the first page of results only. Pagination is not implemented, which is fine for a small test org but not for a large one.
 - The Okta Integrator Free Plan limits an org to 10 active users, so testing is small scale.
