@@ -9,6 +9,7 @@ This is a portfolio project built against a free Okta Integrator test org. All n
 - **Joiner:** creates the user as staged in Okta and adds them to their department group.
 - **Mover:** updates the user's profile (department and title) and moves them from the old department group to the new one.
 - **Leaver:** revokes sessions and tokens, suspends the account if it is active, removes department group memberships, then deactivates the user.
+- **App access through groups:** a SAML 2.0 app integration is assigned to the Sales group in Okta, so adding someone to Sales grants the app and moving them out removes it (see the SAML lab below).
 - **Audit log:** every action is written to a timestamped CSV file in `logs/`, with a result of OK, SKIPPED or FAILED.
 - **Run summary:** each run ends by printing totals for OK, SKIPPED and FAILED.
 - **Safe to re-run:** the script looks up current state in Okta before each change and skips work that is already done, so running it twice does not duplicate anything.
@@ -99,14 +100,29 @@ python jml_sync.py
 [OK] mover | ben.carter@example.com | remove from group Engineering
 [OK] mover | ben.carter@example.com | add to group Sales
 [SKIPPED] leaver | chloe.nguyen@example.com | deactivate already deactivated
+[OK] mover | dan.brooks@example.com | update profile Finance / Finance Manager
+[OK] mover | dan.brooks@example.com | remove from group Sales
+[OK] mover | dan.brooks@example.com | add to group Finance
 
 ===== RUN SUMMARY =====
-Actions logged: 12
-  OK: 6
+Actions logged: 15
+  OK: 9
   SKIPPED: 6
   FAILED: 0
-Audit log: logs\audit_20261123_191715.csv
+Audit log: logs\audit_20261130_145151.csv
 ```
+
+## SAML lab: app access follows group membership
+
+To practice application access control, I created a SAML 2.0 app integration named `JML Lab SAML App` in the test org using Okta's App Integration Wizard and assigned it to the `Sales` group.
+
+- Ava, Ben and Dan were in Sales, and the app's People list showed each of them with the assignment type Group.
+- Chloe, who had been removed by the leaver step, did not have the app.
+- I then added a mover row that moved Dan from Sales to Finance. After the script ran, Dan no longer appeared in the app's assignments, without anyone editing the app.
+
+This shows the design idea: the script only changes group membership, and application access follows from the groups.
+
+Limits of this lab: the app and its group assignment were created by hand in the Okta admin console, not by the script. The single sign-on URL and audience values are placeholders, because there is no real service provider behind the app, so an actual SAML sign-in was not tested.
 
 ## Security
 
@@ -119,7 +135,7 @@ Audit log: logs\audit_20261123_191715.csv
 
 - Authentication uses an Okta API token. API tokens expire after 30 days of non-use. A better practice for production is an OAuth 2.0 service app with scoped access.
 - New users are created as staged. The script does not set credentials or activate them.
-- Access is granted through groups only. Assigning applications by role is not implemented yet.
+- Group membership is managed by the script. The SAML app and its group assignment were created manually, and creating or assigning apps from code is not implemented.
 - The suspend step runs only for users whose status is ACTIVE. It has not been exercised against an active user in testing.
 - User lookups read the first page of results only. Pagination is not implemented, which is fine for a small test org but not for a large one.
 - The Okta Integrator Free Plan limits an org to 10 active users, so testing is small scale.
